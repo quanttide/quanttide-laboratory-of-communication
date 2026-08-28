@@ -1,10 +1,10 @@
-import { chainColors } from '../data';
+import { chainConfig } from '../data';
 
 export default function Legend() {
   return (
     <div className="legend">
       <div className="legend-title">图例</div>
-      {Object.entries(chainColors).map(([key, { label }]) => (
+      {Object.entries(chainConfig).map(([key, { label }]) => (
         <div className="legend-item" key={key}>
           <div className={`legend-dot ${key}`} />
           <span>{label}</span>

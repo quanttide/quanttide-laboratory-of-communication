@@ -1,2 +1,2 @@
-export { chainColors } from './model';
-export { default as consensusData } from './consensus.json';
+export { Consensus, chainConfig, buildConsensusList, findById } from './model';
+export { default as consensusRaw } from './consensus.json';

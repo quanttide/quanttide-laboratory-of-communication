@@ -1,11 +1,12 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useMemo } from 'react';
 import Graph, { focusNode, unselectAll } from './components/Graph';
 import Sidebar from './components/Sidebar';
 import Legend from './components/Legend';
-import { consensusData } from './data';
+import { consensusRaw, buildConsensusList, findById } from './data';
 import './styles.css';
 
 export default function App() {
+  const consensusList = useMemo(() => buildConsensusList(consensusRaw), []);
   const [selected, setSelected] = useState(null);
   const graphContainerRef = useRef(null);
 
@@ -17,12 +18,12 @@ export default function App() {
   }, []);
 
   const handleNavigate = useCallback((id) => {
-    const node = consensusData.find((c) => c.id === id);
+    const node = findById(consensusList, id);
     if (node) {
       setSelected(node);
       focusNode(graphContainerRef.current?.querySelector('#graph'), id);
     }
-  }, []);
+  }, [consensusList]);
 
   return (
     <>
@@ -32,10 +33,10 @@ export default function App() {
       </div>
       <div className="main">
         <div className="graph-container" ref={graphContainerRef}>
-          <Graph onSelect={handleSelect} />
+          <Graph consensusList={consensusList} onSelect={handleSelect} />
           <Legend />
         </div>
-        <Sidebar selected={selected} onNavigate={handleNavigate} />
+        <Sidebar consensusList={consensusList} selected={selected} onNavigate={handleNavigate} />
       </div>
     </>
   );

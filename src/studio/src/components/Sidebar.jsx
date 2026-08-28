@@ -1,10 +1,6 @@
-import { chainColors, consensusData } from '../data';
+import { findById } from '../data';
 
-function findNode(id) {
-  return consensusData.find((c) => c.id === id);
-}
-
-export default function Sidebar({ selected, onNavigate }) {
+export default function Sidebar({ consensusList, selected, onNavigate }) {
   if (!selected) {
     return (
       <div className="sidebar">
@@ -18,21 +14,21 @@ export default function Sidebar({ selected, onNavigate }) {
     );
   }
 
-  const color = chainColors[selected.chain];
+  const style = selected.chainStyle;
 
   return (
     <div className="sidebar">
       <div className="detail-card show">
-        <span className={`chain-badge ${color.badgeClass}`}>{color.label}</span>
+        <span className={`chain-badge ${style.badgeClass}`}>{style.label}</span>
         <div className="detail-time">{selected.time}</div>
         <div className="detail-title">{selected.title}</div>
         <div className="detail-content">{selected.content}</div>
-        <div className="detail-meta">👥 {selected.participants.join('、')}</div>
+        <div className="detail-meta">👥 {selected.participantsText}</div>
 
         {/* 来源（自动记录） */}
         <div className="source-block">
           <div className="source-label">📌 来源（自动记录）</div>
-          <div className="source-type">{selected.source.type} · {selected.source.channel}</div>
+          <div className="source-type">{selected.sourceLabel}</div>
           <a className="source-link" href={selected.source.link}>查看原始消息 →</a>
         </div>
 
@@ -53,7 +49,7 @@ export default function Sidebar({ selected, onNavigate }) {
           <div className="detail-section-title">📎 前因</div>
           {selected.causes.length > 0 ? (
             selected.causes.map((id) => {
-              const item = findNode(id);
+              const item = findById(consensusList, id);
               return item ? (
                 <div className="related-item" key={id} onClick={() => onNavigate(id)}>
                   <div className="name">{item.title}</div>
@@ -71,7 +67,7 @@ export default function Sidebar({ selected, onNavigate }) {
           <div className="detail-section-title">📋 后果</div>
           {selected.effects.length > 0 ? (
             selected.effects.map((id) => {
-              const item = findNode(id);
+              const item = findById(consensusList, id);
               return item ? (
                 <div className="related-item" key={id} onClick={() => onNavigate(id)}>
                   <div className="name">{item.title}</div>
