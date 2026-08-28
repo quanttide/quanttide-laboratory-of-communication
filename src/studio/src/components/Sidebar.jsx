@@ -1,4 +1,4 @@
-import { chainColors, consensusData } from '../data/consensus';
+import { chainColors, consensusData } from '../data';
 
 function findNode(id) {
   return consensusData.find((c) => c.id === id);

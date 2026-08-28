@@ -1,4 +1,4 @@
-import { chainColors } from '../data/consensus';
+import { chainColors } from '../data';
 
 export default function Legend() {
   return (

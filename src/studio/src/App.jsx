@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from 'react';
 import Graph, { focusNode, unselectAll } from './components/Graph';
 import Sidebar from './components/Sidebar';
 import Legend from './components/Legend';
-import { consensusData } from './data/consensus';
+import { consensusData } from './data';
 import './styles.css';
 
 export default function App() {

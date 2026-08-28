@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { Network } from 'vis-network';
 import { DataSet } from 'vis-network/standalone';
-import { consensusData, chainColors } from '../data/consensus';
+import { consensusData, chainColors } from '../data';
 
 function buildNodes() {
   return new DataSet(
