@@ -1,1 +1,1 @@
-# quanttide-laboratory-of-communication
+# quanttide-laboratory-of-communication-management
