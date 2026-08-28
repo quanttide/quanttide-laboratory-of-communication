@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共识追溯图</title>
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.6/standalone/umd/vis-network.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; height: 100vh; display: flex; flex-direction: column; }
+        .header { background: #fff; padding: 16px 24px; border-bottom: 1px solid #e0e0e0; }
+        .header h1 { font-size: 18px; color: #333; }
+        .header p { font-size: 13px; color: #666; margin-top: 4px; }
+        .main { flex: 1; display: flex; overflow: hidden; }
+        .graph-container { flex: 1; position: relative; background: #fff; }
+        #graph { width: 100%; height: 100%; }
+        .sidebar { width: 380px; background: #fff; border-left: 1px solid #e0e0e0; overflow-y: auto; padding: 20px; }
+        .detail-card { display: none; }
+        .detail-card.show { display: block; }
+        .detail-time { font-size: 12px; color: #999; margin-bottom: 8px; }
+        .detail-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 12px; }
+        .detail-content { font-size: 14px; color: #555; line-height: 1.6; margin-bottom: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; border-left: 3px solid #1565c0; }
+        .detail-meta { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.8; }
+        .detail-section { margin-top: 16px; padding-top: 16px; border-top: 1px dashed #e0e0e0; }
+        .detail-section-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 12px; }
+        .related-item { padding: 10px 12px; margin-bottom: 8px; background: #f9f9f9; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        .related-item:hover { background: #e3f2fd; }
+        .related-item .name { font-size: 14px; color: #333; margin-bottom: 4px; }
+        .related-item .time { font-size: 12px; color: #999; }
+        .source-block { padding: 10px 12px; background: #fff8e1; border-radius: 6px; border-left: 3px solid #f9a825; margin-bottom: 16px; }
+        .source-block .source-label { font-size: 12px; color: #999; margin-bottom: 4px; }
+        .source-block .source-type { font-size: 13px; color: #555; font-weight: 500; }
+        .source-block .source-link { font-size: 12px; color: #1565c0; text-decoration: none; margin-top: 4px; display: inline-block; }
+        .source-block .source-link:hover { text-decoration: underline; }
+        .context-block { padding: 12px; background: #f1f8e9; border-radius: 6px; border-left: 3px solid #7cb342; margin-bottom: 16px; }
+        .context-block .context-label { font-size: 12px; color: #999; margin-bottom: 8px; }
+        .context-msg { margin-bottom: 8px; padding: 8px 10px; background: #fff; border-radius: 4px; font-size: 13px; line-height: 1.5; }
+        .context-msg:last-child { margin-bottom: 0; }
+        .context-msg .msg-author { font-weight: 600; color: #333; margin-right: 6px; }
+        .context-msg .msg-time { font-size: 11px; color: #aaa; float: right; }
+        .context-msg .msg-text { color: #555; margin-top: 2px; }
+        .chain-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; margin-bottom: 8px; }
+        .chain-badge.chain-pay { background: #e3f2fd; color: #1565c0; }
+        .chain-badge.chain-error { background: #fce4ec; color: #c62828; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+        .legend { position: absolute; bottom: 20px; left: 20px; background: rgba(255,255,255,0.95); padding: 12px 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .legend-title { font-size: 12px; font-weight: 600; color: #666; margin-bottom: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; color: #555; }
+        .legend-dot { width: 16px; height: 16px; border-radius: 4px; }
+        .legend-dot.chain-pay { background: #1565c0; }
+        .legend-dot.chain-error { background: #c62828; }
+        .legend-dot.root-mark { background: #1565c0; border: 2px dashed #f9a825; }
+        .legend-line { width: 30px; height: 2px; background: #666; position: relative; }
+        .legend-line::after { content: ''; position: absolute; right: 0; top: -4px; border: 4px solid transparent; border-left: 6px solid #666; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>共识追溯图</h1>
+        <p>点击卡片查看前因后果、原始上下文和自动记录的来源信息</p>
+    </div>
+    
+    <div class="main">
+        <div class="graph-container">
+            <div id="graph"></div>
+            <div class="legend">
+                <div class="legend-title">图例</div>
+                <div class="legend-item">
+                    <div class="legend-dot chain-pay"></div>
+                    <span>支付超时链</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot chain-error"></div>
+                    <span>异常提示链</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot root-mark"></div>
+                    <span>根因节点（虚线边框）</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-line"></div>
+                    <span>导致</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="detail-card show" id="emptyState">
+                <div class="empty-state">
+                    <p>👈 点击卡片查看详情</p>
+                    <p style="font-size: 12px; margin-top: 8px;">可追溯前因后果与原始上下文</p>
+                </div>
+            </div>
+            
+            <div class="detail-card" id="detailView">
+                <div id="detailChainBadge"></div>
+                <div class="detail-time" id="detailTime"></div>
+                <div class="detail-title" id="detailTitle"></div>
+                <div class="detail-content" id="detailContent"></div>
+                <div class="detail-meta" id="detailParticipants"></div>
+
+                <!-- 来源：自动记录 -->
+                <div class="source-block" id="detailSource">
+                    <div class="source-label">📌 来源（自动记录）</div>
+                    <div class="source-type" id="sourceType"></div>
+                    <a class="source-link" id="sourceLink" href="#">查看原始消息 →</a>
+                </div>
+
+                <!-- 原始上下文 -->
+                <div class="context-block" id="detailContext">
+                    <div class="context-label">💬 原始讨论</div>
+                    <div id="contextMessages"></div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">📎 前因</div>
+                    <div id="detailCauses"></div>
+                </div>
+                <div class="detail-section">
+                    <div class="detail-section-title">📋 后果</div>
+                    <div id="detailEffects"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据 — 每条共识带 source（自动记录）和 context（原始讨论）
+        var consensusData = [
+            {
+                id: 'c1',
+                chain: 'pay',
+                title: '发现支付超时问题',
+                content: '用户反馈支付流程经常超时，导致重复下单。',
+                time: '2024-01-15 10:00',
+                participants: ['客服', '产品经理'],
+                source: { type: '飞书工单', channel: '客服系统', link: '#ticket-1024' },
+                context: [
+                    { author: '客服-小王', time: '09:52', text: '有用户反映支付点了之后一直转圈，最后提示失败，但其实已经扣款了。' },
+                    { author: '客服-小王', time: '09:53', text: '今天已经收到 3 起类似工单了，都是重复下单的问题。' },
+                    { author: '产品经理-老张', time: '10:00', text: '确认一下，是超时导致的？先把问题记下来，下午开会讨论方案。' }
+                ],
+                causes: [],
+                effects: ['c2']
+            },
+            {
+                id: 'c2',
+                chain: 'pay',
+                title: '评估两个解决方案',
+                content: '方案一：缩短超时时间；方案二：增加重试机制。',
+                time: '2024-01-15 14:00',
+                participants: ['老张', '小林', '阿美'],
+                source: { type: '飞书会议', channel: '产品评审会', link: '#meeting-0115' },
+                context: [
+                    { author: '老张', time: '14:05', text: '问题根因是 30 秒超时太长，用户等不及就重复点击。' },
+                    { author: '小林', time: '14:08', text: '方案一：把超时缩到 15 秒，改动小。方案二：加重试，但要处理幂等。' },
+                    { author: '阿美', time: '14:12', text: '前端这边方案一改起来快，方案二要加状态机。' }
+                ],
+                causes: ['c1'],
+                effects: ['c3']
+            },
+            {
+                id: 'c3',
+                chain: 'pay',
+                title: '决定采用方案一',
+                content: '方案一改动小，风险可控。',
+                time: '2024-01-15 14:20',
+                participants: ['老张', '小林', '阿美'],
+                source: { type: '飞书会议', channel: '产品评审会', link: '#meeting-0115' },
+                context: [
+                    { author: '老张', time: '14:18', text: '方案一风险小，先上。方案二留到下个迭代。' },
+                    { author: '小林', time: '14:19', text: '同意，我后端这边改超时配置就行。' },
+                    { author: '阿美', time: '14:20', text: '前端同步改提示。' }
+                ],
+                causes: ['c2'],
+                effects: ['c4', 'c5']
+            },
+            {
+                id: 'c4',
+                chain: 'pay',
+                title: '后端修改超时逻辑',
+                content: '将超时时间从 30 秒调整为 15 秒，超时后自动重试一次。',
+                time: '2024-01-22 17:00',
+                participants: ['小林'],
+                source: { type: 'GitLab MR', channel: '支付服务', link: '#mr-387' },
+                context: [
+                    { author: '小林', time: '16:30', text: '改了 payment-gateway 的超时配置，从 30s→15s。另外加了超时后自动重试一次的逻辑，重试前会先查订单状态防重复。' },
+                    { author: '小林', time: '17:00', text: 'MR 已提交，等 review。' }
+                ],
+                causes: ['c3'],
+                effects: ['c7']
+            },
+            {
+                id: 'c5',
+                chain: 'pay',
+                title: '前端添加超时提示',
+                content: '设计加载动画和超时提示界面。',
+                time: '2024-01-24 16:00',
+                participants: ['阿美'],
+                source: { type: 'GitLab MR', channel: '支付前端', link: '#mr-152' },
+                context: [
+                    { author: '阿美', time: '15:20', text: '加了支付中的 loading 动画，超过 15 秒弹出"支付处理中，请稍候"的提示。' },
+                    { author: '阿美', time: '16:00', text: 'MR 提交了，UI 走查没问题。' }
+                ],
+                causes: ['c3'],
+                effects: ['c7']
+            },
+            {
+                id: 'c6',
+                chain: 'error',
+                title: '发现异常状态提示不明显',
+                content: '用户反馈网络异常时没有明确提示。',
+                time: '2024-01-16 09:00',
+                participants: ['用户反馈'],
+                source: { type: 'App Store 评论', channel: '用户评价', link: '#review-8821' },
+                context: [
+                    { author: '用户-Alice', time: '2024-01-15 23:10', text: '网络不好的时候页面就卡在那里，也不知道是加载中还是挂了，体验很差。' },
+                    { author: '产品经理-老张', time: '2024-01-16 09:00', text: '这条评价有代表性，网络异常确实没有状态反馈，先记下来。' }
+                ],
+                causes: [],
+                effects: ['c8']
+            },
+            {
+                id: 'c7',
+                chain: 'pay',
+                title: '回归测试通过',
+                content: '支付流程修改后测试通过，无回归问题。',
+                time: '2024-01-26 18:00',
+                participants: ['测试组'],
+                source: { type: '飞书文档', channel: '测试报告', link: '#doc-test-0126' },
+                context: [
+                    { author: '测试-小陈', time: '17:30', text: '支付超时场景跑了 50 次，无重复扣款，超时提示正常显示。' },
+                    { author: '测试-小陈', time: '18:00', text: '回归测试通过，可以发布。' }
+                ],
+                causes: ['c4', 'c5'],
+                effects: []
+            },
+            {
+                id: 'c8',
+                chain: 'error',
+                title: '新增状态图标',
+                content: '新增加载中和网络异常两种状态图标，支持动画效果。',
+                time: '2024-01-18 12:00',
+                participants: ['阿美'],
+                source: { type: 'GitLab MR', channel: '通用组件库', link: '#mr-89' },
+                context: [
+                    { author: '阿美', time: '11:00', text: '做了两个状态组件：LoadingSpinner 和 NetworkError，带动画。' },
+                    { author: '阿美', time: '12:00', text: '全局异常拦截器里接入了，网络断了自动弹 NetworkError 组件。' }
+                ],
+                causes: ['c6'],
+                effects: []
+            }
+        ];
+
+        // 链的颜色配置
+        var chainColors = {
+            pay:   { background: '#1565c0', border: '#0d47a1', label: '支付超时链', badgeClass: 'chain-pay' },
+            error: { background: '#c62828', border: '#8e0000', label: '异常提示链', badgeClass: 'chain-error' }
+        };
+
+        // 创建节点
+        var nodesArray = [];
+        for (var i = 0; i < consensusData.length; i++) {
+            var c = consensusData[i];
+            var color = chainColors[c.chain];
+            var isRoot = c.causes.length === 0;
+            nodesArray.push({
+                id: c.id,
+                label: c.title,
+                color: { background: color.background, border: color.border },
+                shape: 'box',
+                font: { color: '#fff', size: 13 },
+                margin: { top: 10, right: 15, bottom: 10, left: 15 },
+                borderWidth: isRoot ? 3 : 2,
+                borderWidthSelected: 3,
+                shapeProperties: { borderDashes: isRoot ? [5, 3] : false },
+                shadow: true
+            });
+        }
+
+        // 创建边
+        var edgesArray = [];
+        for (var i = 0; i < consensusData.length; i++) {
+            var c = consensusData[i];
+            for (var j = 0; j < c.effects.length; j++) {
+                // 找到目标节点，判断是否同链
+                var targetNode = null;
+                for (var k = 0; k < consensusData.length; k++) {
+                    if (consensusData[k].id === c.effects[j]) { targetNode = consensusData[k]; break; }
+                }
+                var sameChain = targetNode && targetNode.chain === c.chain;
+                var edgeColor = sameChain ? chainColors[c.chain].border : '#999';
+                edgesArray.push({
+                    id: c.id + '-' + c.effects[j],
+                    from: c.id,
+                    to: c.effects[j],
+                    arrows: 'to',
+                    color: { color: edgeColor, highlight: '#333', hover: '#333' },
+                    width: 2,
+                    smooth: sameChain ? false : { type: 'curvedCW', roundness: 0.2 }
+                });
+            }
+        }
+
+        // 初始化网络
+        var container = document.getElementById('graph');
+        var data = {
+            nodes: new vis.DataSet(nodesArray),
+            edges: new vis.DataSet(edgesArray)
+        };
+        var options = {
+            layout: {
+                hierarchical: {
+                    direction: 'LR',
+                    sortMethod: 'directed',
+                    levelSeparation: 250,
+                    nodeSpacing: 150
+                }
+            },
+            physics: { enabled: false },
+            interaction: { dragNodes: true, dragView: true, zoomView: true }
+        };
+        var network = new vis.Network(container, data, options);
+
+        // 点击事件
+        network.on('click', function(params) {
+            if (params.nodes.length > 0) {
+                var nodeId = params.nodes[0];
+                var consensus = null;
+                for (var i = 0; i < consensusData.length; i++) {
+                    if (consensusData[i].id === nodeId) { consensus = consensusData[i]; break; }
+                }
+                if (consensus) showDetail(consensus);
+            } else {
+                hideDetail();
+            }
+        });
+
+        // 查找节点数据
+        function findNode(id) {
+            for (var i = 0; i < consensusData.length; i++) {
+                if (consensusData[i].id === id) return consensusData[i];
+            }
+            return null;
+        }
+
+        function showDetail(c) {
+            var color = chainColors[c.chain];
+
+            // 链标识
+            document.getElementById('detailChainBadge').innerHTML =
+                '<span class="chain-badge ' + color.badgeClass + '">' + color.label + '</span>';
+
+            document.getElementById('detailTime').textContent = c.time;
+            document.getElementById('detailTitle').textContent = c.title;
+            document.getElementById('detailContent').textContent = c.content;
+            document.getElementById('detailParticipants').innerHTML = '👥 ' + c.participants.join('、');
+
+            // 来源（自动记录）
+            document.getElementById('sourceType').textContent =
+                c.source.type + ' · ' + c.source.channel;
+            document.getElementById('sourceLink').href = c.source.link;
+            document.getElementById('sourceLink').textContent = '查看原始消息 →';
+            document.getElementById('detailSource').style.display = 'block';
+
+            // 原始上下文
+            var ctxHtml = '';
+            for (var i = 0; i < c.context.length; i++) {
+                var msg = c.context[i];
+                ctxHtml += '<div class="context-msg">' +
+                    '<span class="msg-author">' + msg.author + '</span>' +
+                    '<span class="msg-time">' + msg.time + '</span>' +
+                    '<div class="msg-text">' + msg.text + '</div>' +
+                    '</div>';
+            }
+            document.getElementById('contextMessages').innerHTML = ctxHtml;
+            document.getElementById('detailContext').style.display = 'block';
+
+            // 前因
+            var causesHtml = '';
+            for (var i = 0; i < c.causes.length; i++) {
+                var item = findNode(c.causes[i]);
+                if (item) {
+                    causesHtml += '<div class="related-item" onclick="showDetailById(\'' + item.id + '\')">' +
+                        '<div class="name">' + item.title + '</div>' +
+                        '<div class="time">' + item.time + '</div></div>';
+                }
+            }
+            document.getElementById('detailCauses').innerHTML =
+                causesHtml || '<p style="color:#999;font-size:13px;">无（根因节点）</p>';
+
+            // 后果
+            var effectsHtml = '';
+            for (var i = 0; i < c.effects.length; i++) {
+                var item = findNode(c.effects[i]);
+                if (item) {
+                    effectsHtml += '<div class="related-item" onclick="showDetailById(\'' + item.id + '\')">' +
+                        '<div class="name">' + item.title + '</div>' +
+                        '<div class="time">' + item.time + '</div></div>';
+                }
+            }
+            document.getElementById('detailEffects').innerHTML =
+                effectsHtml || '<p style="color:#999;font-size:13px;">无（终节点）</p>';
+
+            document.getElementById('emptyState').classList.remove('show');
+            document.getElementById('detailView').classList.add('show');
+
+            // 高亮选中节点
+            network.selectNodes([c.id]);
+        }
+
+        function hideDetail() {
+            document.getElementById('detailView').classList.remove('show');
+            document.getElementById('emptyState').classList.add('show');
+            network.unselectAll();
+        }
+
+        function showDetailById(id) {
+            var node = findNode(id);
+            if (node) {
+                showDetail(node);
+                network.focus(id, { scale: 1.2, animation: { duration: 500, easingFunction: 'easeInOutQuad' } });
+            }
+        }
+    </script>
+</body>
+</html>
