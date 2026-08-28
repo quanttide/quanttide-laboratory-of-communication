@@ -14,8 +14,11 @@ docs/                           # 设计文档
 ├── implementation.md           # 实现方案
 └── operation.md                # 运营方案
 
-src/                            # 原型演示
-└── consensus-traceability/     # 共识追溯图（vis-network 有向图）
+examples/                       # 原型演示
+└── consensus-traceability/     # 共识追溯图（纯 HTML + vis-network）
+
+src/                            # 应用源码
+└── studio/                     # 共识追溯图（React + Vite + vis-network）
 ```
 
 ## 核心文档说明
@@ -58,10 +61,12 @@ src/                            # 原型演示
 
 | 演示 | 说明 | 打开方式 |
 |------|------|----------|
-| [共识追溯图](src/consensus-traceability/index.html) | vis-network 有向图，展示共识因果链、原始上下文、来源元数据 | 浏览器直接打开 `src/consensus-traceability/index.html` |
+| [共识追溯图（HTML 版）](examples/consensus-traceability/index.html) | 纯 HTML 原型 | 浏览器直接打开 |
+| [共识追溯图（React 版）](src/studio/) | React + Vite 工程版 | `cd src/studio && npm install && npm run dev` |
 
 ## 使用说明
 
 1. 阅读 `docs/requirement.md` 了解产品愿景和核心价值
 2. 查看 `docs/specification.md` 了解技术架构和系统设计
-3. 打开 `src/consensus-traceability/index.html` 体验共识追溯原型
+3. 打开 `examples/consensus-traceability/index.html` 体验 HTML 原型
+4. 或 `cd src/studio && npm install && npm run dev` 启动 React 版
