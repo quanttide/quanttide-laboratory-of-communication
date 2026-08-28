@@ -4,15 +4,18 @@
 
 本实验室的目标是验证产品想法是否可行。当前包含量潮沟通云产品的完整设计文档，融合了产品概况（版本A）和详细应用文档（版本B）的内容。
 
-## 文档结构
+## 目录结构
 
 ```
-docs/
-├── requirement.md          # 产品需求文档
-├── specification.md        # 技术规格书
-├── acception.md            # 验收方案
-├── implementation.md       # 实现方案
-└── operation.md            # 运营方案
+docs/                           # 设计文档
+├── requirement.md              # 产品需求文档
+├── specification.md            # 技术规格书
+├── acception.md                # 验收方案
+├── implementation.md           # 实现方案
+└── operation.md                # 运营方案
+
+src/                            # 原型演示
+└── consensus-traceability/     # 共识追溯图（vis-network 有向图）
 ```
 
 ## 核心文档说明
@@ -51,7 +54,14 @@ docs/
 3. **抵抗熵增**：从混乱走向有序
 4. **人机边界清晰**：AI负责记录，人负责决策
 
+## 原型演示
+
+| 演示 | 说明 | 打开方式 |
+|------|------|----------|
+| [共识追溯图](src/consensus-traceability/index.html) | vis-network 有向图，展示共识因果链、原始上下文、来源元数据 | 浏览器直接打开 `src/consensus-traceability/index.html` |
+
 ## 使用说明
 
 1. 阅读 `docs/requirement.md` 了解产品愿景和核心价值
 2. 查看 `docs/specification.md` 了解技术架构和系统设计
+3. 打开 `src/consensus-traceability/index.html` 体验共识追溯原型
